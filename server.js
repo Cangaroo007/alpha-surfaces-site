@@ -2737,6 +2737,9 @@ app.get(['/stockout-preview', '/stockout-preview.html'], (req, res) => {
 // the current page links to all of them. Newest first. /agenda is the stable
 // alias - move that one line when a new agenda lands, and add the new dated
 // route above it.
+app.get(['/agenda/15-december', '/agenda/15-december.html'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'agenda-15dec.html'));
+});
 app.get(['/agenda/20-october/kpi-dashboard'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'agenda-20oct-kpi.html'));
 });
@@ -2787,7 +2790,7 @@ app.get(['/agenda/24-november', '/agenda/24-november.html', '/agenda/23-november
 });
 app.get(['/agenda', '/agenda.html'], (req, res) => {
   res.set('Cache-Control', 'no-store, max-age=0');
-  res.sendFile(path.join(__dirname, 'public', 'agenda-24nov.html'));
+  res.sendFile(path.join(__dirname, 'public', 'agenda-15dec.html'));
 });
 // --- end agenda archive -----------------------------------------------------
 app.get(['/sprint-plan/17-september', '/sprint-plan/17-september.html'], (req, res) => {
