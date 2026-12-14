@@ -1,0 +1,58 @@
+{
+  "_note": "Single source of truth for showroom opening hours. Read by /showroom-hours.js (footer live status, /visit page, Google structured data). All times are Queensland time (Australia/Brisbane, no daylight saving). Days: mon tue wed thu fri sat sun. A day set to null is closed. 'byAppointment' days show as 'By appointment'. Add holiday closures to 'closures' as inclusive date ranges (YYYY-MM-DD); the site shows them automatically and they drop off once past. Hours for Sunshine Coast from Jess Connelly, 14 Dec 2026.",
+  "timezone": "Australia/Brisbane",
+  "showrooms": [
+    {
+      "id": "sunshine-coast",
+      "name": "Sunshine Coast Showroom",
+      "short": "Sunshine Coast",
+      "venue": "Alpha HQ",
+      "street": "15 Enterprise Street",
+      "locality": "Kunda Park",
+      "region": "QLD",
+      "postcode": "4556",
+      "phone": "07 5486 3112",
+      "email": "hello@alphasurfaces.com.au",
+      "maps": "https://www.google.com/maps/search/?api=1&query=15+Enterprise+Street+Kunda+Park+QLD+4556",
+      "blurb": "Our home base. Walk the full range as full slabs, talk to the team, and take samples home.",
+      "hours": {
+        "mon": ["08:00", "16:00"],
+        "tue": ["08:00", "16:00"],
+        "wed": ["08:00", "16:00"],
+        "thu": ["08:00", "16:00"],
+        "fri": ["08:00", "15:00"],
+        "sat": null,
+        "sun": null
+      },
+      "byAppointment": [],
+      "closures": [
+        { "from": "2026-12-18", "to": "2027-01-05", "label": "Closed for the Christmas break" }
+      ]
+    },
+    {
+      "id": "gold-coast",
+      "name": "Gold Coast Showroom",
+      "short": "Gold Coast",
+      "venue": "De Dietrich Appliance Centre",
+      "street": "40 Frank Street",
+      "locality": "Labrador",
+      "region": "QLD",
+      "postcode": "4215",
+      "phone": "",
+      "email": "hello@alphasurfaces.com.au",
+      "maps": "https://www.google.com/maps/search/?api=1&query=40+Frank+Street+Labrador+QLD+4215",
+      "blurb": "Alpha Surfaces on display inside the De Dietrich Appliance Centre, alongside premium European appliances.",
+      "hours": {
+        "mon": null,
+        "tue": ["09:00", "16:30"],
+        "wed": ["09:00", "16:30"],
+        "thu": ["09:00", "16:30"],
+        "fri": ["09:00", "16:30"],
+        "sat": ["09:00", "13:00"],
+        "sun": null
+      },
+      "byAppointment": ["mon"],
+      "closures": []
+    }
+  ]
+}

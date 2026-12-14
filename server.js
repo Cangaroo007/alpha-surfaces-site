@@ -2940,6 +2940,11 @@ app.get('/expo-samples', (req, res) => {
   sendHtml(res, path.join(__dirname, 'public', 'expo-samples.html'));
 });
 
+// Showroom hours + live open/closed status. Hours live in public/data/showrooms.json.
+app.get(['/visit', '/visit/', '/showrooms', '/showroom-hours'], (req, res) => {
+  sendHtml(res, path.join(__dirname, 'public', 'visit.html'));
+});
+
 app.get('/brochure', (req, res) => {
   sendHtml(res, path.join(__dirname, 'public', 'brochure.html'));
 });
