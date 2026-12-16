@@ -586,12 +586,14 @@ input[name="samples"]:disabled + label { opacity:0.4; cursor:not-allowed; }
             quantity:stonemasonSelected()?qtyFor(slug):1
           };
         });
+        var metaEventId=window.alphaPixelOn?'so-'+Date.now()+'-'+Math.random().toString(36).slice(2,10):'';
+        if(metaEventId){fields.meta_event_id=metaEventId;}
         var res=await fetch('/api/order-sample',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields)});
         var json=await res.json();
         if(json.ok){
           if(window.alphaTrack){
             var ids=(fields.samples||[]);
-            window.alphaTrack('Lead',{content_name:'sample_order',content_category:window.location.pathname,content_ids:ids,num_items:ids.length,value:0,currency:'AUD'});
+            window.alphaTrack('Lead',{content_name:'sample_order',content_category:window.location.pathname,content_ids:ids,num_items:ids.length,value:0,currency:'AUD'},metaEventId||undefined);
             window.alphaTrack('SampleOrder',{content_ids:ids,page:window.location.pathname});
           }
           form.innerHTML='<div style="padding:48px 24px;text-align:center"><div style="font-size:48px;margin-bottom:16px">✓</div><h2 style="color:#564D22;margin:0 0 12px;font-size:22px">Request received.</h2><p style="color:#666;font-size:16px;line-height:1.7;margin:0 auto;max-width:400px">Thank you, '+fields.first_name+'. Your sample request has been sent. We will be in touch within 2–3 business days.</p></div>';

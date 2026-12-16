@@ -754,6 +754,9 @@ async function handleForm(req, res, formType) {
       fallbackSampleItems = sampleItems;
     }
     const result = await persistPublicFormSubmission(formType, fields, sampleItems);
+    if (formType === 'Sample Request' && typeof fields.meta_event_id === 'string') {
+      sendMetaConversion(req, fields, 'Lead', fields.meta_event_id.slice(0, 64));
+    }
     return res.json({ ok: true, id: result.id, reference: result.reference });
   } catch (err) {
     console.error(`[form] ${formType} error:`, err.message);
@@ -2906,18 +2909,27 @@ app.get(['/c/:slug/enquire', '/c/:slug/enquire/'], async (req, res) => {
   res.send(html);
 });
 
-// Meta pixel loader. The pixel ID is not a secret (it is visible in every
-// page that loads it) but lives in the META_PIXEL_ID Railway variable so it
-// can be set or changed without a code change. With no ID this still defines
-// window.alphaTrack(), which then sends GA4 events only.
+// Meta pixel loader, for Claire Joachim's Meta campaign pages only (16 Dec 2026). The pixel ID is not
+// a secret but lives in the META_PIXEL_ID Railway variable. The pixel starts only on the campaign
+// landing pages (/free-samples, /discover and /c/<campaign>, with their order and enquiry steps),
+// never on the rest of the site, even though the shared order form loads this file everywhere.
+// With no ID, or on any other page, this still defines window.alphaTrack(), which sends GA4 only.
 const META_STANDARD_EVENTS = ['PageView', 'ViewContent', 'Lead', 'Contact', 'InitiateCheckout', 'CompleteRegistration', 'Search', 'SubmitApplication'];
+function metaPixelId() {
+  return String(process.env.META_PIXEL_ID || '').replace(/[^0-9]/g, '');
+}
 app.get('/meta-pixel.js', (req, res) => {
-  const id = String(process.env.META_PIXEL_ID || '').replace(/[^0-9]/g, '');
+  const id = metaPixelId();
   res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
-  res.send(`/* Alpha Surfaces - Meta pixel + GA4 event helper */
+  res.send(`/* Alpha Surfaces - Meta pixel (campaign pages only) + GA4 event helper */
 (function () {
-  var PIXEL = ${JSON.stringify(id)};
+  var ID = ${JSON.stringify(id)};
   var STANDARD = ${JSON.stringify(META_STANDARD_EVENTS)};
+  var path = window.location.pathname;
+  var campaign = /^\\/(free-samples|discover|c\\/[a-z0-9-]+)(\\/|$)/.test(path);
+  var preview = /[?&]preview=/.test(window.location.search);
+  var PIXEL = ID && campaign && !preview ? ID : '';
+  window.alphaPixelOn = !!PIXEL;
   if (PIXEL) {
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
     n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
@@ -2927,14 +2939,77 @@ app.get('/meta-pixel.js', (req, res) => {
     fbq('init', PIXEL);
     fbq('track', 'PageView');
   }
-  window.alphaTrack = function (name, params) {
+  window.alphaTrack = function (name, params, eventId) {
     params = params || {};
-    try { if (PIXEL && window.fbq) fbq(STANDARD.indexOf(name) >= 0 ? 'track' : 'trackCustom', name, params); } catch (e) {}
+    try {
+      if (PIXEL && window.fbq) {
+        var opts = eventId ? { eventID: eventId } : undefined;
+        fbq(STANDARD.indexOf(name) >= 0 ? 'track' : 'trackCustom', name, params, opts);
+      }
+    } catch (e) {}
     try { if (window.gtag) gtag('event', name === 'Lead' ? 'generate_lead' : name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase(), params); } catch (e) {}
   };
 })();
 `);
 });
+
+// Conversions API: a sample order placed from a campaign page is also sent to Meta from the server,
+// so it counts even when a browser blocks the pixel. It carries the same event ID as the browser's
+// Lead, so Meta counts it once. Only orders that carry meta_event_id are sent, and the page sets it
+// only when the pixel is on (a campaign page). Needs META_PIXEL_ID and META_CAPI_TOKEN (a secret,
+// Railway only). META_TEST_EVENT_CODE, while set, sends to Events Manager's Test events tab.
+function sha256Lower(value) {
+  const v = String(value || '').trim().toLowerCase();
+  return v ? crypto.createHash('sha256').update(v).digest('hex') : null;
+}
+function phoneForMeta(value) {
+  let digits = String(value || '').replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('0')) digits = '61' + digits.slice(1); // Australian local numbers
+  return crypto.createHash('sha256').update(digits).digest('hex');
+}
+function sendMetaConversion(req, fields, eventName, eventId) {
+  const pixel = metaPixelId();
+  const token = process.env.META_CAPI_TOKEN;
+  if (!pixel || !token || !eventId) return;
+  const userData = {
+    client_ip_address: String(req.headers['cf-connecting-ip'] || req.ip || '').split(',')[0].trim() || undefined,
+    client_user_agent: req.get('user-agent') || undefined,
+    fbp: req.cookies && req.cookies._fbp ? req.cookies._fbp : undefined,
+    fbc: req.cookies && req.cookies._fbc ? req.cookies._fbc : undefined,
+  };
+  const em = sha256Lower(fields.email);
+  const ph = phoneForMeta(fields.phone);
+  const fn = sha256Lower(fields.first_name);
+  const ln = sha256Lower(fields.last_name);
+  if (em) userData.em = [em];
+  if (ph) userData.ph = [ph];
+  if (fn) userData.fn = [fn];
+  if (ln) userData.ln = [ln];
+  userData.country = [sha256Lower('au')];
+  const body = {
+    data: [{
+      event_name: eventName,
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: eventId,
+      action_source: 'website',
+      event_source_url: req.get('referer') || 'https://www.alphasurfaces.com.au/free-samples/order',
+      user_data: userData,
+      custom_data: { content_name: 'sample_order', currency: 'AUD', value: 0 },
+    }],
+  };
+  if (process.env.META_TEST_EVENT_CODE) body.test_event_code = process.env.META_TEST_EVENT_CODE;
+  fetch('https://graph.facebook.com/v21.0/' + pixel + '/events?access_token=' + encodeURIComponent(token), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  })
+    .then(async (r) => {
+      if (!r.ok) console.error('[meta-capi] ' + eventName + ' refused ' + r.status + ': ' + (await r.text()).slice(0, 300));
+    })
+    .catch((e) => console.error('[meta-capi] ' + eventName + ' failed: ' + e.message));
+}
 app.get('/enquiry', (req, res) => {
   sendHtml(res, path.join(__dirname, 'public', 'enquiry.html'));
 });
