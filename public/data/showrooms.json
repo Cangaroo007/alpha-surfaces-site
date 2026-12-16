@@ -1,5 +1,5 @@
 {
-  "_note": "Single source of truth for showroom opening hours. Read by /showroom-hours.js (footer live status, /visit page, Google structured data). All times are Queensland time (Australia/Brisbane, no daylight saving). Days: mon tue wed thu fri sat sun. A day set to null is closed. 'byAppointment' days show as 'By appointment'. Add holiday closures to 'closures' as inclusive date ranges (YYYY-MM-DD); the site shows them automatically and they drop off once past. Hours for Sunshine Coast from Jess Connelly, 14 Dec 2026.",
+  "_note": "Single source of truth for showroom opening hours. Read by /showroom-hours.js (footer live status, /visit page, Google structured data). All times are Queensland time (Australia/Brisbane, no daylight saving). Days: mon tue wed thu fri sat sun. A day set to null is closed. 'byAppointment' days show as 'By appointment'. Add one-off different hours for a single date to 'special' (date, hours, label). Add holiday closures to 'closures' as inclusive date ranges (YYYY-MM-DD); the site shows them automatically and they drop off once past. Hours for Sunshine Coast from Jess Connelly, 14 Dec 2026.",
   "timezone": "Australia/Brisbane",
   "showrooms": [
     {
@@ -25,8 +25,11 @@
         "sun": null
       },
       "byAppointment": [],
+      "special": [
+        { "date": "2026-12-18", "hours": ["08:00", "16:00"], "label": "Extended hours before the Christmas break" }
+      ],
       "closures": [
-        { "from": "2026-12-18", "to": "2027-01-05", "label": "Closed for the Christmas break" }
+        { "from": "2026-12-19", "to": "2027-01-05", "label": "Closed for the Christmas break" }
       ]
     },
     {
@@ -52,6 +55,7 @@
         "sun": null
       },
       "byAppointment": ["mon"],
+      "special": [],
       "closures": []
     }
   ]

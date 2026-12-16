@@ -63,7 +63,18 @@
   function isAppt(room, d) { return (room.byAppointment || []).indexOf(dayKey(d)) >= 0; }
 
   /* What a given calendar day looks like for a showroom. */
+  function specialFor(room, d) {
+    var key = ymd(d), list = room.special || [];
+    for (var i = 0; i < list.length; i++) if (list[i].date === key) return list[i];
+    return null;
+  }
+
   function dayInfo(room, d) {
+    var sp = specialFor(room, d);
+    if (sp) {
+      if (sp.hours) return { kind: 'open', hours: sp.hours, label: fmtRange(sp.hours), note: sp.label || '' };
+      return { kind: 'holiday', label: sp.label || 'Closed', closure: sp };
+    }
     var closure = closureFor(room, d);
     if (closure) return { kind: 'holiday', label: closure.label || 'Closed', closure: closure };
     var hrs = room.hours[dayKey(d)];
@@ -174,7 +185,7 @@
       var info = dayInfo(room, d);
       var isToday = k === todayKey;
       return '<li class="' + (isToday ? 'is-today ' : '') + 'sh-k-' + info.kind + '"><span>' + DAY_LONG[k] +
-        (isToday ? ' <b>Today</b>' : '') + '</span><span>' + esc(info.label) + '</span></li>';
+        (isToday ? ' <b>Today</b>' : '') + '</span><span>' + esc(info.label) + (info.note ? '<small class="sh-note">' + esc(info.note) + '</small>' : '') + '</span></li>';
     }).join('') + '</ul>';
   }
 
@@ -192,7 +203,7 @@
     var sd = addDays(now, sel);
     var si = dayInfo(room, sd);
     var answer;
-    if (si.kind === 'open') answer = 'Open ' + fmtRange(si.hours) + '. Come by any time in those hours.';
+    if (si.kind === 'open') answer = 'Open ' + fmtRange(si.hours) + (si.note ? ' (' + si.note.charAt(0).toLowerCase() + si.note.slice(1) + ')' : '') + '. Come by any time in those hours.';
     else if (si.kind === 'appointment') answer = 'Open by appointment. Give us a call first and we’ll be there.';
     else {
       var nx = nextOpening(room, new Date(Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate(), 23, 59)));
@@ -243,6 +254,11 @@
       var specs = [];
       WEEK.forEach(function (k) {
         if (r.hours[k]) specs.push({ '@type': 'OpeningHoursSpecification', dayOfWeek: dayMap[k], opens: r.hours[k][0], closes: r.hours[k][1] });
+      });
+      (r.special || []).forEach(function (s) {
+        specs.push(s.hours
+          ? { '@type': 'OpeningHoursSpecification', validFrom: s.date, validThrough: s.date, opens: s.hours[0], closes: s.hours[1] }
+          : { '@type': 'OpeningHoursSpecification', validFrom: s.date, validThrough: s.date, opens: '00:00', closes: '00:00' });
       });
       (r.closures || []).forEach(function (c) {
         specs.push({ '@type': 'OpeningHoursSpecification', validFrom: c.from, validThrough: c.to, opens: '00:00', closes: '00:00' });
